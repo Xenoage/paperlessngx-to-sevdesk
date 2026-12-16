@@ -24,6 +24,7 @@ class Config:
     paperlessngx_revenue_tag_id: int = None
     paperlessngx_synced_tag_id: int = None
     sevdesk_token: str = None
+    sevdesk_tag: str = None
     run_interval: int = None
 
     def is_valid(self):
@@ -68,6 +69,7 @@ config: Config = Config(
     paperlessngx_revenue_tag_id=int(os.getenv('PAPERLESSNGX_REVENUE_TAG_ID') or 0),
     paperlessngx_synced_tag_id=int(os.getenv('PAPERLESSNGX_SYNCED_TAG_ID') or 0),
     sevdesk_token=os.getenv('SEVDESK_TOKEN') or 0,
+    sevdesk_tag=os.getenv('SEVDESK_TAG') or "",
     run_interval=int(os.getenv('RUN_INTERVAL')) or 300,
 )
 
@@ -273,7 +275,35 @@ def sevdesk_upload_file(local_file_path: string, credit_debit: string = "C") -> 
         print("- creating voucher failed (HTTP " + str(response.status_code) + "): " + response.text[:200])
         return False
 
+    if config.sevdesk_tag:
+        sevdesk_tag_voucher(response.json()["objects"]["voucher"]["id"])
+
     return True
+
+
+def sevdesk_tag_voucher(voucher_id):
+    # sevDesk creates the tag if it does not exist yet, otherwise the existing tag is used
+    # a failure is only logged: the voucher itself has been created and must not be uploaded again
+    try:
+        response = requests.post(
+            sevdesk_url + "/Tag/Factory/create",
+            headers={
+                "Authorization": config.sevdesk_token,
+                "Accept": "application/json",
+            },
+            json={
+                "name": config.sevdesk_tag,
+                "object": {
+                    "id": int(voucher_id),
+                    "objectName": "Voucher",
+                },
+            }
+        )
+        if response.status_code not in (200, 201):
+            print("- WARNING: voucher created, but tagging it failed (HTTP " + str(response.status_code) + "): " +
+                  response.text[:200])
+    except Exception as e:
+        print(f"- WARNING: voucher created, but tagging it failed: {e}")
 
 
 def sevdesk_upload_workdir():

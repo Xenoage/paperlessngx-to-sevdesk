@@ -29,6 +29,7 @@ The following environment variables are used for configuration
 | PAPERLESSNGX_REVENUE_TAG_ID          | **Optional:** The tag (ID) of documents to upload as revenue (see below)   |
 | PAPERLESSNGX_SYNCED_TAG_ID           | **Optional:** The tag (ID) set after a successful upload (see below)       |
 | SEVDESK_TOKEN                        | The sevDesk token to be used for uploading files                           |
+| SEVDESK_TAG                          | **Optional:** Name of a sevDesk tag added to each uploaded voucher         |
 
 You need to either specify `PAPERLESSNGX_URL` and `PAPERLESSNGX_TOKEN` or `PAPERLESSNGX_WEBHOOK_PORT` (see below).
 
@@ -103,6 +104,9 @@ services:
 
       # You can get token from user management screen (https://my.sevdesk.de/admin/userManagement)
       SEVDESK_TOKEN: "..."
+
+      # Optional: Name of a sevDesk tag which is added to each uploaded voucher (created if it does not exist)
+      # SEVDESK_TAG: "Paperless"
 
       # Optional: Run all five minutes (5 minutes * 60 seconds = 300 seconds)
       # RUN_INTERVAL: 300

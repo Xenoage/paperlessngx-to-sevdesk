@@ -25,6 +25,9 @@ The following environment variables are used for configuration
 | PAPERLESSNGX_FILTER_TAG_ID           | **Optional:** The PaperlessNGX tag (ID) to filter documents for            |
 | PAPERLESSNGX_FILTER_DOCUMENT_TYPE_ID | **Optional:** The PaperlessNGX document type (ID) to filter documents for  |
 | PAPERLESSNGX_WEBHOOK_PORT            | **Optional:** Port to listen for PaperlessNGX webhooks (disabled if unset) |
+| PAPERLESSNGX_EXPENSE_TAG_ID          | **Optional:** The tag (ID) of documents to upload as expense (see below)   |
+| PAPERLESSNGX_REVENUE_TAG_ID          | **Optional:** The tag (ID) of documents to upload as revenue (see below)   |
+| PAPERLESSNGX_SYNCED_TAG_ID           | **Optional:** The tag (ID) set after a successful upload (see below)       |
 | SEVDESK_TOKEN                        | The sevDesk token to be used for uploading files                           |
 
 You need to either specify `PAPERLESSNGX_URL` and `PAPERLESSNGX_TOKEN` or `PAPERLESSNGX_WEBHOOK_PORT` (see below).
@@ -39,6 +42,23 @@ which is more efficient.
 
 As long as you don't configure `PAPERLESSNGX_WEBHOOK_PORT`, the tool will use polling to check for new documents. You
 can controll the intervall using `RUN_INTERVAL`.
+
+### Expenses and revenues by tag
+
+Decide per document whether it is uploaded to sevDesk as an expense or as a revenue, just by tagging it in
+PaperlessNGX. This variant of polling is enabled as soon as you configure `PAPERLESSNGX_SYNCED_TAG_ID` together with
+`PAPERLESSNGX_EXPENSE_TAG_ID` and/or `PAPERLESSNGX_REVENUE_TAG_ID` (in addition to `PAPERLESSNGX_URL` and
+`PAPERLESSNGX_TOKEN`).
+
+- Each document having the expense tag is uploaded to sevDesk as an expense voucher, each document having the revenue
+  tag as a revenue voucher.
+- After a successful upload the tool adds the synced tag to the document. Documents having the synced tag are never
+  uploaded again. To upload a document once more, just remove its synced tag.
+- It does not matter how old a document is or when it was tagged, and the state survives a restart of the tool.
+- A document having both the expense and the revenue tag is skipped.
+- `PAPERLESSNGX_FILTER_TAG_ID` and `PAPERLESSNGX_FILTER_DOCUMENT_TYPE_ID` are ignored in this mode.
+
+The user of `PAPERLESSNGX_TOKEN` needs the permission to change documents, since the tool has to add the synced tag.
 
 ### Webhooks
 
@@ -75,6 +95,11 @@ services:
 
       # Optional: Port to listen for PaperlessNGX webhooks (disabled if unset)
       # PAPERLESSNGX_WEBHOOK_PORT: 3000
+
+      # Optional: Expenses and revenues by tag (see above), replaces the two filters
+      # PAPERLESSNGX_EXPENSE_TAG_ID: 8
+      # PAPERLESSNGX_REVENUE_TAG_ID: 9
+      # PAPERLESSNGX_SYNCED_TAG_ID: 10
 
       # You can get token from user management screen (https://my.sevdesk.de/admin/userManagement)
       SEVDESK_TOKEN: "..."

@@ -4,6 +4,7 @@ import os
 import string
 import time
 from dataclasses import dataclass
+from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Final
@@ -100,18 +101,51 @@ def paperlessngx_lookup_new_documents():
 
 
 def sevdesk_upload_file(local_file_path: string) -> bool:
-    read_file = open(local_file_path, 'rb')
+    headers = {
+        "Authorization": config.sevdesk_token,
+        "Accept": "application/json",
+    }
+
+    # step 1: upload the file, sevDesk answers with an internal filename
+    with open(local_file_path, 'rb') as read_file:
+        response = requests.post(
+            sevdesk_url + "/Voucher/Factory/uploadTempFile",
+            headers=headers,
+            files={"file": (os.path.basename(local_file_path), read_file)}
+        )
+
+    if response.status_code != 201:
+        print("- upload failed (HTTP " + str(response.status_code) + "): " + response.text[:200])
+        return False
+
+    sevdesk_filename = response.json()["objects"]["filename"]
+
+    # step 2: create a draft voucher (expense) with the uploaded file attached
+    # note: sevDesk requires "voucherPosDelete" and "filename" to be the last two attributes, in that order
     response = requests.post(
-        sevdesk_url + "/Voucher/Factory/createVoucherFromFile",
-        headers={
-            "Authorization": config.sevdesk_token,
-            "Accept": "application/json",
-        },
-        data={'creditDebit': 'C'},
-        files={"voucher": (os.path.basename(local_file_path), read_file)}
+        sevdesk_url + "/Voucher/Factory/saveVoucher",
+        headers=headers,
+        json={
+            "voucher": {
+                "objectName": "Voucher",
+                "mapAll": True,
+                "status": 50,
+                "creditDebit": "C",
+                "voucherType": "VOU",
+                "taxType": "default",
+                "voucherDate": date.today().isoformat(),
+            },
+            "voucherPosSave": [],
+            "voucherPosDelete": None,
+            "filename": sevdesk_filename,
+        }
     )
 
-    return response.status_code == 201
+    if response.status_code != 201:
+        print("- creating voucher failed (HTTP " + str(response.status_code) + "): " + response.text[:200])
+        return False
+
+    return True
 
 
 def sevdesk_upload_workdir():
